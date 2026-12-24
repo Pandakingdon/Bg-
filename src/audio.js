@@ -1,7 +1,21 @@
 window.Sound = (() => {
+  const BGM_URL = 'https://files.catbox.moe/qjjl9m.mp3';
+  const BGM_BASE = 0.22;
+  const BGM_DUCK = 0.13;
+
   let ctx = null;
+  let bgm = null;
   let muted = false;
   let capTimer = null;
+
+  function ensureBgm() {
+    if (bgm) return bgm;
+    bgm = new Audio(BGM_URL);
+    bgm.loop = true;
+    bgm.preload = 'auto';
+    bgm.volume = muted ? 0 : BGM_BASE;
+    return bgm;
+  }
 
   function unlock() {
     if (!ctx) {
@@ -9,13 +23,22 @@ window.Sound = (() => {
       if (AudioCtx) ctx = new AudioCtx();
     }
     if (ctx && ctx.state === 'suspended') ctx.resume();
+    const music = ensureBgm();
+    music.volume = muted ? 0 : BGM_BASE;
+    if (music.paused && !muted) music.play().catch(() => {});
     if (window.speechSynthesis) window.speechSynthesis.getVoices();
   }
 
   function toggle() {
     muted = !muted;
+    if (bgm) bgm.volume = muted ? 0 : BGM_BASE;
     if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
     return muted;
+  }
+
+  function duckBgm(active) {
+    if (!bgm || muted) return;
+    bgm.volume = active ? BGM_DUCK : BGM_BASE;
   }
 
   function play(type) {
@@ -53,6 +76,14 @@ window.Sound = (() => {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
       osc.start(now);
       osc.stop(now + 0.7);
+    } else if (type === 'coin') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(988, now);
+      osc.frequency.setValueAtTime(1319, now + 0.09);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now);
+      osc.stop(now + 0.25);
     } else if (type === 'splash' || type === 'snip') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(type === 'splash' ? 250 : 1200, now);
@@ -85,15 +116,22 @@ window.Sound = (() => {
       capTimer = setTimeout(() => {
         cap.classList.remove('on');
         cap.style.display = 'none';
-      }, 3800);
+      }, 4200);
     }
     if (muted || !hi) return;
+    duckBgm(true);
     const clip = new Audio(`audio/${id}.mp3`);
+    clip.onended = () => duckBgm(false);
     clip.play().catch(() => {
-      if (!window.speechSynthesis) return;
+      if (!window.speechSynthesis) {
+        duckBgm(false);
+        return;
+      }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(hi);
       u.lang = 'hi-IN';
+      u.onend = () => duckBgm(false);
+      u.onerror = () => duckBgm(false);
       const hiVoice = window.speechSynthesis
         .getVoices()
         .find((v) => v.lang && v.lang.toLowerCase().startsWith('hi'));
