@@ -258,3 +258,11 @@ window.Traffic = (() => {
       v.x += v.dir * v.speed * dt;
       if (v.x > M.cols - 2) v.x = 2;
       if (v.x < 2) v.x = M.cols - 2;
+
+      if (v.kind === 'auto' && Math.abs(v.x - me.x) < 1.1 && Math.abs(v.y - me.y) < 0.7) {
+        openCrashChoice(me);
+        return;
+      }
+    }
+
+    nextMeet -= dt;
