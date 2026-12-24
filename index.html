@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bangaon RPG</title>
+<meta name="claude:search" content="A retro 16-bit top-down village RPG map of Bangaon in Saharsa, Bihar. Walk a villager past temples, ponds, schools and houses using WASD, arrow keys or a touch joystick, past talking shops, animals and auto-rickshaws, with Hindi voice lines, captions and a mini-map.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="caption"><b></b><span></span></div>
+<button id="start">Tap to start the village (sound on)</button>
+<button id="mute">Sound on</button>
+<div id="badge">Bangaon</div>
+<div id="popup"></div>
+<button id="mapBtn">Map</button>
+<canvas id="minimap" width="120" height="90"></canvas>
+<div id="joy"><div id="knob"></div></div>
+<script src="data/mapData.js"></script>
+<script src="src/sprites.js"></script>
+<script src="src/controls.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/traffic.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
