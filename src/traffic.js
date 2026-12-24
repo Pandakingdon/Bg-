@@ -6,7 +6,7 @@ window.Traffic = (() => {
   let shakeAmt = 0;
   let driving = null;
   let wallet = 200;
-  let nextMeet = 9;
+  let nextMeet = 11;
   let greetCool = 0;
   let vehicles = [];
   let animals = [];
@@ -22,7 +22,9 @@ window.Traffic = (() => {
     { id: 'v_mochi', price: 30, low: 15, hi: 'मोची हूँ भैया, जूता-चप्पल सिलाई ₹30!', en: 'Cobbler here, shoe repair ₹30!' },
     { id: 'v_fruit', price: 40, low: 25, hi: 'ताज़ा अमरूद और केला ले लो, ₹40!', en: 'Fresh guava and bananas, ₹40!' },
     { id: 'v_chana', price: 15, low: 10, hi: 'चटपटा चना जोर गरम, ₹15!', en: 'Spicy roasted chana, ₹15!' },
-    { id: 'v_bangle', price: 50, low: 30, hi: 'चूड़ी-बिंदी का सेट, ₹50!', en: 'Bangles and bindi set, ₹50!' }
+    { id: 'v_bangle', price: 50, low: 30, hi: 'चूड़ी-बिंदी का सेट, ₹50!', en: 'Bangles and bindi set, ₹50!' },
+    { id: 'v_balloon', price: 15, low: 10, hi: 'रंगीन गुब्बारे ले लो भैया, ₹15!', en: 'Colorful balloons brother, ₹15!' },
+    { id: 'v_knife', price: 25, low: 15, hi: 'चाकू-कैंची धार करवा लो, ₹25!', en: 'Knife and scissor sharpening, ₹25!' }
   ];
 
   function mk(w, h, fn) {
@@ -39,15 +41,41 @@ window.Traffic = (() => {
     sprites.auto = mk(22, 16, g => {
       g.fillStyle = '#1b5e20'; g.fillRect(1, 5, 20, 8);
       g.fillStyle = '#f9a825'; g.fillRect(3, 1, 15, 6);
+      g.fillStyle = '#b3e5fc'; g.fillRect(13, 2, 4, 4);
       g.fillStyle = '#111'; g.fillRect(3, 12, 4, 4); g.fillRect(15, 12, 4, 4);
+    });
+    sprites.car = mk(26, 16, g => {
+      g.fillStyle = '#c62828'; g.fillRect(1, 5, 24, 8);
+      g.fillStyle = '#ef5350'; g.fillRect(5, 2, 14, 4);
+      g.fillStyle = '#e3f2fd'; g.fillRect(7, 3, 10, 3);
+      g.fillStyle = '#111'; g.fillRect(4, 12, 5, 4); g.fillRect(17, 12, 5, 4);
+    });
+    sprites.mycar = mk(26, 16, g => {
+      g.fillStyle = '#f59e0b'; g.fillRect(1, 5, 24, 8);
+      g.fillStyle = '#fef3c7'; g.fillRect(5, 2, 14, 4);
+      g.fillStyle = '#38bdf8'; g.fillRect(7, 3, 10, 3);
+      g.fillStyle = '#111'; g.fillRect(4, 12, 5, 4); g.fillRect(17, 12, 5, 4);
+    });
+    sprites.bike = mk(16, 14, g => {
+      g.fillStyle = '#1565c0'; g.fillRect(4, 4, 8, 5);
+      g.fillStyle = '#f59e0b'; g.fillRect(6, 1, 4, 3);
+      g.fillStyle = '#111'; g.fillRect(2, 9, 4, 4); g.fillRect(10, 9, 4, 4);
     });
     sprites.police = mk(26, 16, g => {
       g.fillStyle = '#fff'; g.fillRect(1, 5, 24, 8);
       g.fillStyle = '#1565c0'; g.fillRect(1, 8, 24, 4);
       g.fillStyle = '#ff1744'; g.fillRect(9, 0, 4, 2);
       g.fillStyle = '#2979ff'; g.fillRect(13, 0, 4, 2);
+      g.fillStyle = '#111'; g.fillRect(4, 12, 5, 4); g.fillRect(17, 12, 5, 4);
+    });
+    sprites.ambulance = mk(28, 17, g => {
+      g.fillStyle = '#fff'; g.fillRect(1, 3, 26, 11);
+      g.fillStyle = '#d32f2f'; g.fillRect(1, 10, 26, 2);
+      g.fillRect(9, 5, 2, 5); g.fillRect(7, 7, 6, 2);
+      g.fillStyle = '#111'; g.fillRect(4, 13, 5, 4); g.fillRect(19, 13, 5, 4);
     });
     sprites.person = mk(12, 16, g => {
+      g.fillStyle = '#3e2723'; g.fillRect(4, 1, 4, 2);
       g.fillStyle = '#d7a98c'; g.fillRect(4, 3, 4, 3);
       g.fillStyle = '#e65100'; g.fillRect(3, 6, 6, 5);
       g.fillStyle = '#1a237e'; g.fillRect(3, 11, 2, 5); g.fillRect(7, 11, 2, 5);
@@ -55,12 +83,15 @@ window.Traffic = (() => {
     sprites.cow = mk(18, 13, g => {
       g.fillStyle = '#efebe9'; g.fillRect(2, 4, 13, 6); g.fillRect(13, 2, 4, 4);
       g.fillStyle = '#6d4c41'; g.fillRect(4, 5, 4, 3);
+      g.fillRect(3, 10, 2, 3); g.fillRect(12, 10, 2, 3);
     });
     sprites.buffalo = mk(19, 14, g => {
       g.fillStyle = '#263238'; g.fillRect(2, 4, 14, 7); g.fillRect(14, 2, 4, 4);
+      g.fillRect(3, 11, 2, 3); g.fillRect(13, 11, 2, 3);
     });
     sprites.dog = mk(12, 9, g => {
       g.fillStyle = '#a1662f'; g.fillRect(2, 3, 7, 4); g.fillRect(8, 1, 3, 3);
+      g.fillRect(2, 7, 1, 2); g.fillRect(7, 7, 1, 2);
     });
   }
 
@@ -72,7 +103,7 @@ window.Traffic = (() => {
     btns.forEach(pair => {
       const b = document.createElement('button');
       b.textContent = pair[0];
-      b.style.cssText = 'padding:6px 10px;background:#f5c542;color:#111;border:0;border-radius:6px;font-weight:700;';
+      b.style.cssText = 'padding:6px 10px;background:#f5c542;color:#111;border:0;border-radius:6px;font-weight:700;cursor:pointer;';
       b.onclick = pair[1];
       panel.lastChild.appendChild(b);
     });
@@ -88,27 +119,38 @@ window.Traffic = (() => {
   function crash(me) {
     state = 'ask';
     shakeAmt = 10;
-    driving = null;
+    if (driving) {
+      driving.parked = driving.kind === 'mycar';
+      driving = null;
+    }
     driveBtn.textContent = 'Drive';
     Sound.play('crash');
     const hi = 'भाई क्या हुआ, कोई दिक्कत तो नहीं हुई? एम्बुलेंस की ज़रूरत है?';
-    const en = 'Brother are you okay? Need an ambulance?';
+    const en = 'Brother what happened, are you okay? Need an ambulance?';
     Sound.say('crash_ask', [hi, en]);
-    crowd = [{ x: me.x - 1.3, y: me.y }, { x: me.x + 1.3, y: me.y }, { x: me.x, y: me.y + 1.2 }];
+    crowd = [
+      { x: me.x - 1.4, y: me.y - 0.5 },
+      { x: me.x + 1.4, y: me.y - 0.5 },
+      { x: me.x - 1.1, y: me.y + 1.2 },
+      { x: me.x + 1.1, y: me.y + 1.2 },
+      { x: me.x, y: me.y - 1.4 }
+    ];
     showBox(hi, en, [
       ['हाँ (Ambulance)', () => {
         state = 'ambulance';
         Sound.play('siren');
         Sound.say('amb_go', ['एम्बुलेंस आ गई, अस्पताल ले जा रहे हैं।', 'Ambulance taking you to hospital.']);
+        vehicles.push({ kind: 'ambulance', x: Math.max(2, me.x - 10), y: me.y, dir: 1, speed: 5.5, temp: true });
         setTimeout(() => {
           const s = env.safe(me.x, me.y);
           me.x = s.x;
           me.y = s.y;
+          vehicles = vehicles.filter(v => !v.temp);
           done();
-        }, 2400);
+        }, 2600);
       }],
       ['नहीं (सब ठीक है)', () => {
-        Sound.say('all_ok', ['चलो सब ठीक है! संभलकर चलो।', 'Good, all is fine! Walk safely.']);
+        Sound.say('all_ok', ['अच्छा चलो, सब ठीक है! संभलकर चलो।', 'Okay good, all is fine! Walk safely.']);
         done();
       }]
     ]);
@@ -120,9 +162,20 @@ window.Traffic = (() => {
     Sound.say(v.id, [v.hi, v.en]);
     crowd = [{ x: me.x + 1.2, y: me.y }];
     showBox(v.hi, v.en, [
-      ['₹' + v.price + ' दो', () => { wallet = Math.max(0, wallet - v.price); done(); }],
-      ['भाव-ताव ₹' + v.low, () => { wallet = Math.max(0, wallet - v.low); done(); }],
-      ['नहीं', done]
+      ['₹' + v.price + ' दो', () => {
+        wallet = Math.max(0, wallet - v.price);
+        Sound.say('paid', ['धन्यवाद भैया, सामान ले लीजिए!', 'Thank you brother, take it!']);
+        done();
+      }],
+      ['भाव-ताव ₹' + v.low, () => {
+        wallet = Math.max(0, wallet - v.low);
+        Sound.say('bargain', ['चलो ठीक है भैया, ₹' + v.low + ' ही दे दो!', 'Alright brother, give ₹' + v.low + '!']);
+        done();
+      }],
+      ['अभी नहीं', () => {
+        Sound.say('skip', ['कोई बात नहीं भैया, फिर मिलेंगे!', 'No problem brother, see you again!']);
+        done();
+      }]
     ]);
   }
 
@@ -134,88 +187,63 @@ window.Traffic = (() => {
     document.body.appendChild(panel);
     driveBtn = document.createElement('button');
     driveBtn.textContent = 'Drive';
-    driveBtn.style.cssText = 'position:fixed;right:14px;bottom:22px;z-index:9998;padding:10px 14px;background:#1b1f29;color:#ffe082;border:2px solid #f5c542;border-radius:8px;font-weight:700;';
+    driveBtn.style.cssText = 'position:fixed;right:14px;bottom:22px;z-index:9998;padding:10px 14px;background:#1b1f29;color:#ffe082;border:2px solid #f5c542;border-radius:8px;font-weight:700;cursor:pointer;';
     document.body.appendChild(driveBtn);
+
     const main = M.roads.find(r => r.type === 'main') || M.roads[0];
-    const ry = main ? main.pts[0][1] : 44;
+    const ry = main ? main.pts[0][1] : M.spawn.y - 2;
+    const sx = M.spawn.x;
+
+    // Fixed personal car parked right beside your starting spot
     vehicles = [
-      { kind: 'auto', x: 18, y: ry - 0.8, dir: 1, speed: 5 },
-      { kind: 'auto', x: 58, y: ry + 0.8, dir: -1, speed: 4.6 },
-      { kind: 'police', x: 42, y: ry + 0.8, dir: -1, speed: 4.2 }
+      { kind: 'mycar', x: sx + 2.5, y: M.spawn.y + 0.3, dir: 1, speed: 0, parked: true }
     ];
-    animals = [
-      { kind: 'cow', x: 26, y: ry + 3.2, dir: 1 },
-      { kind: 'dog', x: 34, y: ry - 3.0, dir: -1 },
-      { kind: 'buffalo', x: 64, y: ry + 3.4, dir: 1 }
-    ];
-    walkers = [
-      { x: 22, y: ry + 3.0, dir: 1 },
-      { x: 48, y: ry - 3.0, dir: -1 }
-    ];
+
+    // Regular busy two-way traffic along the full main road
+    const trafficKinds = ['auto', 'bike', 'auto', 'car', 'auto', 'police', 'bike', 'auto', 'car', 'auto', 'bike', 'police'];
+    for (let i = 0; i < trafficKinds.length; i++) {
+      const goRight = i % 2 === 0;
+      vehicles.push({
+        kind: trafficKinds[i],
+        x: 6 + ((i * Math.floor((M.cols - 12) / trafficKinds.length)) % (M.cols - 12)),
+        y: goRight ? ry - 0.85 : ry + 0.85,
+        dir: goRight ? 1 : -1,
+        speed: trafficKinds[i] === 'bike' ? 6.0 : trafficKinds[i] === 'car' ? 5.4 : 4.7,
+        parked: false
+      });
+    }
+
+    // Footpath walkers including right around spawn
+    walkers = [];
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 === 0 ? -2.9 : 2.9;
+      walkers.push({
+        x: Math.max(4, Math.min(M.cols - 4, sx - 6 + i * 7.5)),
+        y: ry + side,
+        dir: i % 3 === 0 ? -1 : 1,
+        speed: 1.3 + (i % 3) * 0.25
+      });
+    }
+
+    // Roaming cows, buffaloes, and street dogs along road edges & spawn area
+    const animalKinds = ['cow', 'dog', 'buffalo', 'dog', 'cow', 'buffalo', 'dog', 'cow', 'dog', 'buffalo'];
+    animals = animalKinds.map((kind, i) => ({
+      kind,
+      x: Math.max(5, Math.min(M.cols - 5, sx - 3 + i * 9.5)),
+      y: ry + (i % 2 === 0 ? 3.3 : -3.3),
+      dir: i % 2 === 0 ? 1 : -1,
+      t: i * 0.9
+    }));
   }
 
   function update(dt, me) {
     shakeAmt = Math.max(0, shakeAmt - dt * 22);
     greetCool = Math.max(0, greetCool - dt);
+
     driveBtn.onclick = () => {
-      if (driving) { driving = null; driveBtn.textContent = 'Drive'; return; }
-      const near = vehicles.find(v => Math.hypot(v.x - me.x, v.y - me.y) < 3.5);
-      if (near) { driving = near; driveBtn.textContent = 'Exit'; Sound.play('horn'); }
-      else Sound.say('no_car', ['गाड़ी के पास जाकर Drive दबाइए।', 'Stand near an auto and tap Drive.']);
-    };
-    walkers.forEach(w => {
-      w.x += w.dir * dt * 1.4;
-      if (w.x > M.cols - 3 || w.x < 3) w.dir *= -1;
-      if (state === 'roam' && greetCool <= 0 && Math.hypot(w.x - me.x, w.y - me.y) < 1.6) {
-        greetCool = 9;
-        Sound.say('hello_bhai', ['हैलो भाई! कहाँ जा रहे हो?', 'Hello brother! Where are you going?']);
+      if (driving) {
+        driving.parked = driving.kind === 'mycar';
+        driving = null;
+        driveBtn.textContent = 'Drive';
+        return;
       }
-    });
-    if (state !== 'roam') return;
-    if (driving) {
-      driving.x = me.x;
-      driving.y = me.y;
-      driving.dir = me.dir === 'left' ? -1 : 1;
-      if (vehicles.some(v => v !== driving && Math.abs(v.x - me.x) < 1.1 && Math.abs(v.y - me.y) < 0.75)) crash(me);
-      return;
-    }
-    for (const v of vehicles) {
-      v.x += v.dir * v.speed * dt;
-      if (v.x > M.cols - 2) v.x = 2;
-      if (v.x < 2) v.x = M.cols - 2;
-      if (v.kind === 'auto' && Math.abs(v.x - me.x) < 1.1 && Math.abs(v.y - me.y) < 0.7) return crash(me);
-    }
-    nextMeet -= dt;
-    if (nextMeet <= 0) {
-      nextMeet = 18 + Math.random() * 14;
-      vendor(me);
-    }
-  }
-
-  function drawables() {
-    const out = [];
-    vehicles.forEach(v => {
-      const img = sprites[v.kind];
-      out.push({ img, x: v.x * TS - img.width, y: v.y * TS - img.height * 2, base: v.y * TS, flip: v.dir < 0 });
-    });
-    animals.forEach(a => {
-      const img = sprites[a.kind];
-      out.push({ img, x: a.x * TS - img.width, y: a.y * TS - img.height * 2, base: a.y * TS, flip: a.dir < 0 });
-    });
-    walkers.concat(crowd).forEach(w => {
-      const img = sprites.person;
-      out.push({ img, x: w.x * TS - img.width, y: w.y * TS - img.height * 2, base: w.y * TS, flip: (w.dir || 1) < 0 });
-    });
-    return out;
-  }
-
-  return {
-    init,
-    update,
-    drawables,
-    shake: () => shakeAmt,
-    down: () => state === 'ask' || state === 'ambulance',
-    busy: () => state !== 'roam',
-    blocks: (x, y) => state !== 'roam' || (!driving && animals.some(a => Math.hypot(a.x - x, a.y - y) < 0.55))
-  };
-})();
