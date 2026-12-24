@@ -194,12 +194,10 @@ window.Traffic = (() => {
     const ry = main ? main.pts[0][1] : M.spawn.y - 2;
     const sx = M.spawn.x;
 
-    // Fixed personal car parked right beside your starting spot
     vehicles = [
       { kind: 'mycar', x: sx + 2.5, y: M.spawn.y + 0.3, dir: 1, speed: 0, parked: true }
     ];
 
-    // Regular busy two-way traffic along the full main road
     const trafficKinds = ['auto', 'bike', 'auto', 'car', 'auto', 'police', 'bike', 'auto', 'car', 'auto', 'bike', 'police'];
     for (let i = 0; i < trafficKinds.length; i++) {
       const goRight = i % 2 === 0;
@@ -213,7 +211,6 @@ window.Traffic = (() => {
       });
     }
 
-    // Footpath walkers including right around spawn
     walkers = [];
     for (let i = 0; i < 14; i++) {
       const side = i % 2 === 0 ? -2.9 : 2.9;
@@ -225,7 +222,6 @@ window.Traffic = (() => {
       });
     }
 
-    // Roaming cows, buffaloes, and street dogs along road edges & spawn area
     const animalKinds = ['cow', 'dog', 'buffalo', 'dog', 'cow', 'buffalo', 'dog', 'cow', 'dog', 'buffalo'];
     animals = animalKinds.map((kind, i) => ({
       kind,
@@ -247,3 +243,99 @@ window.Traffic = (() => {
         driveBtn.textContent = 'Drive';
         return;
       }
+      const near = vehicles.find(v => !v.temp && Math.hypot(v.x - me.x, v.y - me.y) < 3.8);
+      if (near) {
+        driving = near;
+        driving.parked = false;
+        driveBtn.textContent = 'Exit';
+        Sound.play('horn');
+      } else {
+        Sound.say('no_car', ['अपनी पीली कार या ऑटो के पास जाकर Drive दबाइए।', 'Stand near your yellow car or an auto and tap Drive.']);
+      }
+    };
+
+    for (const a of animals) {
+      a.t += dt;
+      if (Math.sin(a.t * 0.9) > 0.3) {
+        const nx = a.x + a.dir * dt * 0.65;
+        if (nx > 3 && nx < M.cols - 3 && !env.blocked(nx, a.y)) a.x = nx;
+        else a.dir *= -1;
+      }
+    }
+
+    for (const w of walkers) {
+      w.x += w.dir * dt * w.speed;
+      if (w.x > M.cols - 3 || w.x < 3) w.dir *= -1;
+      if (state === 'roam' && greetCool <= 0 && Math.hypot(w.x - me.x, w.y - me.y) < 1.8) {
+        greetCool = 8;
+        Sound.say('hello_bhai', ['हैलो भाई! कहाँ जा रहे हो?', 'Hello brother! Where are you heading?']);
+      }
+    }
+
+    if (state === 'ambulance') {
+      const amb = vehicles.find(v => v.temp);
+      if (amb && Math.abs(amb.x - me.x) > 1.5) amb.x += amb.dir * amb.speed * dt;
+      return;
+    }
+    if (state !== 'roam') return;
+
+    for (const v of vehicles) {
+      if (v === driving || v.parked || v.temp) continue;
+      v.x += v.dir * v.speed * dt;
+      if (v.x > M.cols - 2) v.x = 2;
+      if (v.x < 2) v.x = M.cols - 2;
+    }
+
+    if (driving) {
+      driving.x = me.x;
+      driving.y = me.y;
+      driving.dir = me.dir === 'left' ? -1 : 1;
+      const hit = vehicles.find(
+        v => v !== driving && !v.temp && Math.abs(v.x - me.x) < 1.15 && Math.abs(v.y - me.y) < 0.78
+      );
+      if (hit) crash(me);
+      return;
+    }
+
+    const hitByTraffic = vehicles.find(
+      v => !v.parked && !v.temp && Math.abs(v.x - me.x) < 1.05 && Math.abs(v.y - me.y) < 0.72
+    );
+    if (hitByTraffic) {
+      crash(me);
+      return;
+    }
+
+    nextMeet -= dt;
+    if (nextMeet <= 0) {
+      nextMeet = 16 + Math.random() * 14;
+      vendor(me);
+    }
+  }
+
+  function drawables() {
+    const out = [];
+    for (const v of vehicles) {
+      const img = sprites[v.kind];
+      out.push({ img, x: v.x * TS - img.width, y: v.y * TS - img.height * 2, base: v.y * TS, flip: v.dir < 0 });
+    }
+    for (const a of animals) {
+      const img = sprites[a.kind];
+      out.push({ img, x: a.x * TS - img.width, y: a.y * TS - img.height * 2, base: a.y * TS, flip: a.dir < 0 });
+    }
+    for (const w of walkers.concat(crowd)) {
+      const img = sprites.person;
+      out.push({ img, x: w.x * TS - img.width, y: w.y * TS - img.height * 2, base: w.y * TS, flip: (w.dir || 1) < 0 });
+    }
+    return out;
+  }
+
+  return {
+    init,
+    update,
+    drawables,
+    shake: () => shakeAmt,
+    down: () => state === 'ask' || state === 'ambulance',
+    busy: () => state !== 'roam',
+    blocks: (x, y) => state !== 'roam' || (!driving && animals.some(a => Math.hypot(a.x - x, a.y - y) < 0.55))
+  };
+})();
