@@ -1,0 +1,20 @@
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#24401f;font:bold 13px "Courier New",monospace;touch-action:none}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#game{position:fixed;inset:0;width:100%;height:100%}
+#badge,#popup,#mapBtn,#mute,#start,#caption{position:fixed;background:#2b1d14;color:#ffe9a8;border:3px solid #e0a32e;box-shadow:0 0 0 3px #2b1d14;padding:6px 10px;font:inherit}
+#badge{left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:52vw}
+#mapBtn{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+#minimap{position:fixed;right:12px;top:calc(56px + env(safe-area-inset-top,0px));width:180px;height:135px;border:3px solid #e0a32e}
+#minimap.hide{display:none}
+#popup{left:50%;bottom:calc(170px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#popup.on{opacity:1}
+#joy{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:#0005;border:4px solid #ffe9a8aa;touch-action:none}
+#knob{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#e0a32e;border:4px solid #2b1d14;pointer-events:none}
+#mute{left:12px;top:calc(56px + env(safe-area-inset-top,0px))}
+#start{left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:90vw;padding:16px;z-index:5}
+#caption{left:50%;top:calc(200px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,92vw);text-align:center;display:none;pointer-events:none}
+#caption.on{display:block}
+#caption b{display:block;font-size:17px;font-family:"Noto Sans Devanagari",sans-serif}
+#caption span{color:#fff;font-size:12px}
+@media(min-width:760px){#caption{top:12px}}
