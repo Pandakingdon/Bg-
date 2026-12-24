@@ -8,6 +8,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+window.onerror = (m, s, l) => document.body.insertAdjacentHTML('beforeend',
+  `<pre style="position:fixed;top:60px;left:8px;right:8px;z-index:99999;background:#000;color:#ffeb3b;padding:8px;font-size:12px;white-space:pre-wrap;">${m}\n${s}:${l}</pre>`);
+</script>
 <canvas id="game"></canvas>
 <div id="caption"><b></b><span></span></div>
 <button id="start">Tap to start the village (sound on)</button>
