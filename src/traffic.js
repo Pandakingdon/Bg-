@@ -6,12 +6,11 @@ window.Traffic = (() => {
   let shakeAmt = 0;
   let driving = null;
   let wallet = 200;
-  let nextMeet = 11;
-  let greetCool = 0;
-  let vehicles = [];
-  let animals = [];
-  let walkers = [];
-  let crowd = [];
+  let talkCool = 0;
+  let vehicles = new Array();
+  let animals = new Array();
+  let walkers = new Array();
+  let crowd = new Array();
   const sprites = {};
   let panel = null;
   let driveBtn = null;
@@ -22,9 +21,7 @@ window.Traffic = (() => {
     { id: 'v_mochi', price: 30, low: 15, hi: 'मोची हूँ भैया, जूता-चप्पल सिलाई ₹30!', en: 'Cobbler here, shoe repair ₹30!' },
     { id: 'v_fruit', price: 40, low: 25, hi: 'ताज़ा अमरूद और केला ले लो, ₹40!', en: 'Fresh guava and bananas, ₹40!' },
     { id: 'v_chana', price: 15, low: 10, hi: 'चटपटा चना जोर गरम, ₹15!', en: 'Spicy roasted chana, ₹15!' },
-    { id: 'v_bangle', price: 50, low: 30, hi: 'चूड़ी-बिंदी का सेट, ₹50!', en: 'Bangles and bindi set, ₹50!' },
-    { id: 'v_balloon', price: 15, low: 10, hi: 'रंगीन गुब्बारे ले लो भैया, ₹15!', en: 'Colorful balloons brother, ₹15!' },
-    { id: 'v_knife', price: 25, low: 15, hi: 'चाकू-कैंची धार करवा लो, ₹25!', en: 'Knife and scissor sharpening, ₹25!' }
+    { id: 'v_bangle', price: 50, low: 30, hi: 'चूड़ी-बिंदी का सेट, ₹50!', en: 'Bangles and bindi set, ₹50!' }
   ];
 
   function mk(w, h, fn) {
@@ -95,6 +92,27 @@ window.Traffic = (() => {
     });
   }
 
+  function findMainRoadY() {
+    let bestY = M.spawn.y - 3;
+    let bestDist = 1e9;
+    for (const r of M.roads) {
+      if (r.type !== 'main') continue;
+      for (let i = 1; i < r.pts.length; i++) {
+        const y0 = r.pts[i - 1][1];
+        const y1 = r.pts[i][1];
+        if (Math.abs(y0 - y1) <= 2) {
+          const mid = (y0 + y1) / 2;
+          const d = Math.abs(mid - M.spawn.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestY = mid;
+          }
+        }
+      }
+    }
+    return bestY;
+  }
+
   function showBox(hi, en, btns) {
     panel.innerHTML =
       '<div style="font-size:14px;font-weight:700;color:#ffe082;">' + hi + '</div>' +
@@ -112,8 +130,9 @@ window.Traffic = (() => {
 
   function done() {
     panel.style.display = 'none';
-    crowd = [];
+    crowd = new Array();
     state = 'roam';
+    talkCool = 10;
   }
 
   function crash(me) {
@@ -132,35 +151,33 @@ window.Traffic = (() => {
       { x: me.x - 1.4, y: me.y - 0.5 },
       { x: me.x + 1.4, y: me.y - 0.5 },
       { x: me.x - 1.1, y: me.y + 1.2 },
-      { x: me.x + 1.1, y: me.y + 1.2 },
-      { x: me.x, y: me.y - 1.4 }
+      { x: me.x + 1.1, y: me.y + 1.2 }
     ];
     showBox(hi, en, [
       ['हाँ (Ambulance)', () => {
         state = 'ambulance';
         Sound.play('siren');
         Sound.say('amb_go', ['एम्बुलेंस आ गई, अस्पताल ले जा रहे हैं।', 'Ambulance taking you to hospital.']);
-        vehicles.push({ kind: 'ambulance', x: Math.max(2, me.x - 10), y: me.y, dir: 1, speed: 5.5, temp: true });
+        vehicles.push({ kind: 'ambulance', x: Math.max(2, me.x - 10), y: me.y, dir: 1, speed: 6, temp: true });
         setTimeout(() => {
           const s = env.safe(me.x, me.y);
           me.x = s.x;
           me.y = s.y;
           vehicles = vehicles.filter(v => !v.temp);
           done();
-        }, 2600);
+        }, 2500);
       }],
       ['नहीं (सब ठीक है)', () => {
-        Sound.say('all_ok', ['अच्छा चलो, सब ठीक है! संभलकर चलो।', 'Okay good, all is fine! Walk safely.']);
+        Sound.say('all_ok', ['अच्छा चलो, सब ठीक है! संभलकर चलो।', 'Okay good, all is fine! Drive safely.']);
         done();
       }]
     ]);
   }
 
-  function vendor(me) {
+  function openVendor() {
     const v = VENDORS[(Math.random() * VENDORS.length) | 0];
     state = 'vendor';
     Sound.say(v.id, [v.hi, v.en]);
-    crowd = [{ x: me.x + 1.2, y: me.y }];
     showBox(v.hi, v.en, [
       ['₹' + v.price + ' दो', () => {
         wallet = Math.max(0, wallet - v.price);
@@ -169,10 +186,10 @@ window.Traffic = (() => {
       }],
       ['भाव-ताव ₹' + v.low, () => {
         wallet = Math.max(0, wallet - v.low);
-        Sound.say('bargain', ['चलो ठीक है भैया, ₹' + v.low + ' ही दे दो!', 'Alright brother, give ₹' + v.low + '!']);
+        Sound.say('bargain', ['चलो ठीक है भैया, ₹' + v.low + ' दे दो!', 'Alright brother, give ₹' + v.low + '!']);
         done();
       }],
-      ['अभी नहीं', () => {
+      ['नहीं चाहिए', () => {
         Sound.say('skip', ['कोई बात नहीं भैया, फिर मिलेंगे!', 'No problem brother, see you again!']);
         done();
       }]
@@ -185,58 +202,59 @@ window.Traffic = (() => {
     panel = document.createElement('div');
     panel.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,18,24,0.95);color:#fff;border:2px solid #f5c542;border-radius:8px;padding:10px 14px;text-align:center;display:none;max-width:92vw;';
     document.body.appendChild(panel);
+
     driveBtn = document.createElement('button');
     driveBtn.textContent = 'Drive';
     driveBtn.style.cssText = 'position:fixed;right:14px;bottom:22px;z-index:9998;padding:10px 14px;background:#1b1f29;color:#ffe082;border:2px solid #f5c542;border-radius:8px;font-weight:700;cursor:pointer;';
     document.body.appendChild(driveBtn);
 
-    const main = M.roads.find(r => r.type === 'main') || M.roads[0];
-    const ry = main ? main.pts[0][1] : M.spawn.y - 2;
+    const ry = findMainRoadY();
     const sx = M.spawn.x;
 
     vehicles = [
       { kind: 'mycar', x: sx + 2.5, y: M.spawn.y + 0.3, dir: 1, speed: 0, parked: true }
     ];
 
-    const trafficKinds = ['auto', 'bike', 'auto', 'car', 'auto', 'police', 'bike', 'auto', 'car', 'auto', 'bike', 'police'];
-    for (let i = 0; i < trafficKinds.length; i++) {
+    const kinds = ['auto', 'bike', 'car', 'auto', 'police', 'bike', 'auto', 'car', 'auto', 'bike', 'auto', 'police', 'car', 'auto'];
+    for (let i = 0; i < kinds.length; i++) {
       const goRight = i % 2 === 0;
       vehicles.push({
-        kind: trafficKinds[i],
-        x: 6 + ((i * Math.floor((M.cols - 12) / trafficKinds.length)) % (M.cols - 12)),
-        y: goRight ? ry - 0.85 : ry + 0.85,
+        kind: kinds[i],
+        x: 3 + ((i * 8) % (M.cols - 6)),
+        y: goRight ? ry - 0.9 : ry + 0.9,
         dir: goRight ? 1 : -1,
-        speed: trafficKinds[i] === 'bike' ? 6.0 : trafficKinds[i] === 'car' ? 5.4 : 4.7,
+        speed: kinds[i] === 'bike' ? 6.2 : kinds[i] === 'car' ? 5.5 : 4.8,
         parked: false
       });
     }
 
-    walkers = [];
-    for (let i = 0; i < 14; i++) {
-      const side = i % 2 === 0 ? -2.9 : 2.9;
+    walkers = new Array();
+    for (let i = 0; i < 16; i++) {
       walkers.push({
-        x: Math.max(4, Math.min(M.cols - 4, sx - 6 + i * 7.5)),
-        y: ry + side,
+        x: 4 + ((i * 7) % (M.cols - 8)),
+        y: ry + (i % 2 === 0 ? -2.9 : 2.9),
         dir: i % 3 === 0 ? -1 : 1,
-        speed: 1.3 + (i % 3) * 0.25
+        speed: 1.2 + (i % 3) * 0.25,
+        vendor: i % 2 === 1
       });
     }
 
     const animalKinds = ['cow', 'dog', 'buffalo', 'dog', 'cow', 'buffalo', 'dog', 'cow', 'dog', 'buffalo'];
     animals = animalKinds.map((kind, i) => ({
       kind,
-      x: Math.max(5, Math.min(M.cols - 5, sx - 3 + i * 9.5)),
-      y: ry + (i % 2 === 0 ? 3.3 : -3.3),
+      x: 5 + ((i * 11) % (M.cols - 10)),
+      y: ry + (i % 2 === 0 ? 3.35 : -3.35),
       dir: i % 2 === 0 ? 1 : -1,
-      t: i * 0.9
+      t: i * 0.8
     }));
   }
 
   function update(dt, me) {
     shakeAmt = Math.max(0, shakeAmt - dt * 22);
-    greetCool = Math.max(0, greetCool - dt);
+    talkCool = Math.max(0, talkCool - dt);
 
     driveBtn.onclick = () => {
+      Sound.unlock();
       if (driving) {
         driving.parked = driving.kind === 'mycar';
         driving = null;
@@ -247,95 +265,4 @@ window.Traffic = (() => {
       if (near) {
         driving = near;
         driving.parked = false;
-        driveBtn.textContent = 'Exit';
-        Sound.play('horn');
-      } else {
-        Sound.say('no_car', ['अपनी पीली कार या ऑटो के पास जाकर Drive दबाइए।', 'Stand near your yellow car or an auto and tap Drive.']);
-      }
-    };
-
-    for (const a of animals) {
-      a.t += dt;
-      if (Math.sin(a.t * 0.9) > 0.3) {
-        const nx = a.x + a.dir * dt * 0.65;
-        if (nx > 3 && nx < M.cols - 3 && !env.blocked(nx, a.y)) a.x = nx;
-        else a.dir *= -1;
-      }
-    }
-
-    for (const w of walkers) {
-      w.x += w.dir * dt * w.speed;
-      if (w.x > M.cols - 3 || w.x < 3) w.dir *= -1;
-      if (state === 'roam' && greetCool <= 0 && Math.hypot(w.x - me.x, w.y - me.y) < 1.8) {
-        greetCool = 8;
-        Sound.say('hello_bhai', ['हैलो भाई! कहाँ जा रहे हो?', 'Hello brother! Where are you heading?']);
-      }
-    }
-
-    if (state === 'ambulance') {
-      const amb = vehicles.find(v => v.temp);
-      if (amb && Math.abs(amb.x - me.x) > 1.5) amb.x += amb.dir * amb.speed * dt;
-      return;
-    }
-    if (state !== 'roam') return;
-
-    for (const v of vehicles) {
-      if (v === driving || v.parked || v.temp) continue;
-      v.x += v.dir * v.speed * dt;
-      if (v.x > M.cols - 2) v.x = 2;
-      if (v.x < 2) v.x = M.cols - 2;
-    }
-
-    if (driving) {
-      driving.x = me.x;
-      driving.y = me.y;
-      driving.dir = me.dir === 'left' ? -1 : 1;
-      const hit = vehicles.find(
-        v => v !== driving && !v.temp && Math.abs(v.x - me.x) < 1.15 && Math.abs(v.y - me.y) < 0.78
-      );
-      if (hit) crash(me);
-      return;
-    }
-
-    const hitByTraffic = vehicles.find(
-      v => !v.parked && !v.temp && Math.abs(v.x - me.x) < 1.05 && Math.abs(v.y - me.y) < 0.72
-    );
-    if (hitByTraffic) {
-      crash(me);
-      return;
-    }
-
-    nextMeet -= dt;
-    if (nextMeet <= 0) {
-      nextMeet = 16 + Math.random() * 14;
-      vendor(me);
-    }
-  }
-
-  function drawables() {
-    const out = [];
-    for (const v of vehicles) {
-      const img = sprites[v.kind];
-      out.push({ img, x: v.x * TS - img.width, y: v.y * TS - img.height * 2, base: v.y * TS, flip: v.dir < 0 });
-    }
-    for (const a of animals) {
-      const img = sprites[a.kind];
-      out.push({ img, x: a.x * TS - img.width, y: a.y * TS - img.height * 2, base: a.y * TS, flip: a.dir < 0 });
-    }
-    for (const w of walkers.concat(crowd)) {
-      const img = sprites.person;
-      out.push({ img, x: w.x * TS - img.width, y: w.y * TS - img.height * 2, base: w.y * TS, flip: (w.dir || 1) < 0 });
-    }
-    return out;
-  }
-
-  return {
-    init,
-    update,
-    drawables,
-    shake: () => shakeAmt,
-    down: () => state === 'ask' || state === 'ambulance',
-    busy: () => state !== 'roam',
-    blocks: (x, y) => state !== 'roam' || (!driving && animals.some(a => Math.hypot(a.x - x, a.y - y) < 0.55))
-  };
-})();
+        me.x = driving.x;
