@@ -1,20 +1,24 @@
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#24401f;font:bold 13px "Courier New",monospace;touch-action:none}
-canvas{image-rendering:pixelated;image-rendering:crisp-edges}
-#game{position:fixed;inset:0;width:100%;height:100%}
-#badge,#popup,#mapBtn,#mute,#start,#caption{position:fixed;background:#2b1d14;color:#ffe9a8;border:3px solid #e0a32e;box-shadow:0 0 0 3px #2b1d14;padding:6px 10px;font:inherit}
-#badge{left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:52vw}
-#mapBtn{right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
-#minimap{position:fixed;right:12px;top:calc(56px + env(safe-area-inset-top,0px));width:180px;height:135px;border:3px solid #e0a32e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1b2b18;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#caption{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:40;background:rgba(15,19,26,.88);border:1px solid #ffd54f;border-radius:10px;padding:6px 14px;text-align:center;max-width:92vw;pointer-events:none}
+#caption b{display:block;color:#ffe082;font-size:15px}
+#caption span{display:block;color:#e0e6ed;font-size:12px}
+#hud{position:fixed;top:64px;left:10px;z-index:40;display:flex;flex-wrap:wrap;gap:6px;max-width:65vw}
+.pill{background:rgba(15,19,26,.85);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+#start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;padding:14px 22px;font-size:16px;font-weight:700;border-radius:12px;border:2px solid #ffd54f;background:#18202c;color:#fff;cursor:pointer}
+#mute,#mapBtn,.actBtn{position:fixed;z-index:50;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(18,24,33,.9);color:#fff;font-weight:600;cursor:pointer}
+#mute{top:10px;right:10px}
+#badge{position:fixed;top:52px;right:10px;z-index:40;background:rgba(18,24,33,.82);padding:4px 10px;border-radius:8px;font-size:12px;color:#ffe082}
+#popup{position:fixed;left:50%;bottom:136px;transform:translateX(-50%) translateY(10px);z-index:45;background:rgba(18,24,33,.92);border:1px solid #ffd54f;padding:6px 14px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;font-size:13px}
+#popup.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#mapBtn{right:12px;bottom:12px}
+#minimap{position:fixed;right:12px;bottom:54px;z-index:45;border:2px solid #ffd54f;border-radius:8px;background:#111;image-rendering:pixelated}
 #minimap.hide{display:none}
-#popup{left:50%;bottom:calc(170px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
-#popup.on{opacity:1}
-#joy{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:#0005;border:4px solid #ffe9a8aa;touch-action:none}
-#knob{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#e0a32e;border:4px solid #2b1d14;pointer-events:none}
-#mute{left:12px;top:calc(56px + env(safe-area-inset-top,0px))}
-#start{left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:90vw;padding:16px;z-index:5}
-#caption{left:50%;top:calc(200px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,92vw);text-align:center;display:none;pointer-events:none}
-#caption.on{display:block}
-#caption b{display:block;font-size:17px;font-family:"Noto Sans Devanagari",sans-serif}
-#caption span{color:#fff;font-size:12px}
-@media(min-width:760px){#caption{top:12px}}
+#joy{position:fixed;left:18px;bottom:18px;z-index:50;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25)}
+#knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(255,213,79,.85)}
+.modalCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;width:min(92vw,360px);max-height:78vh;overflow:auto;background:#141a24;border:2px solid #ffd54f;border-radius:14px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.modalCard h3{margin:0 0 8px;color:#ffe082;font-size:16px}
+.modalCard button{margin:4px 4px 0 0;padding:7px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#232d3d;color:#fff;font-weight:600;cursor:pointer}
+.modalCard button.pri{background:#f9a825;color:#111;border-color:#ffe082}
+.toast{position:fixed;left:50%;top:106px;transform:translateX(-50%);z-index:85;background:#10151d;border:1px solid #81c784;color:#e8f5e9;padding:6px 14px;border-radius:999px;font-size:12px;pointer-events:none}
