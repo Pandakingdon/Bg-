@@ -1,122 +1,67 @@
-window.Sound = (() => {
-  const BGM_URL = 'https://catbox.moe';
-  let ctx = null;
-  let muted = false;
-  let capTimer = null;
-  let bgm = null;
+(()=>{
+const MUSIC_URL='https://files.catbox.moe/qjjl9m.mp3';
+const BASE_VOL=0.25,DUCK_VOL=0.10;
+let bgm=null,muted=false,unlocked=false,duckTimer=0;
 
-  function ensureBgm() {
-    if (bgm) return bgm;
-    bgm = document.createElement('audio');
-    bgm.src = BGM_URL;
-    bgm.loop = true;
-    bgm.preload = 'auto';
-    bgm.volume = 0.25;
-    bgm.setAttribute('playsinline', '');
-    document.body.appendChild(bgm);
-    return bgm;
-  }
+function ensureBgm(){
+  if(bgm)return bgm;
+  bgm=new Audio(MUSIC_URL);
+  bgm.loop=true;
+  bgm.preload='auto';
+  bgm.crossOrigin='anonymous';
+  bgm.volume=muted?0:BASE_VOL;
+  return bgm;
+}
+function duck(ms=3500){
+  if(!bgm||muted)return;
+  bgm.volume=DUCK_VOL;
+  clearTimeout(duckTimer);
+  duckTimer=setTimeout(()=>{if(bgm&&!muted)bgm.volume=BASE_VOL;},ms);
+}
+function play(name){
+  if(muted)return;
+  try{
+    const a=new Audio(`audio/${name}.mp3`);
+    a.volume=0.7;
+    a.play().catch(()=>{});
+  }catch(_){}
+}
+function say(id,lines){
+  if(muted)return;
+  const hi=Array.isArray(lines)?lines[0]:lines;
+  duck(4000);
+  const capB=document.querySelector('#caption b');
+  const capS=document.querySelector('#caption span');
+  if(capB)capB.textContent=hi||'';
+  if(capS)capS.textContent=Array.isArray(lines)?(lines[1]||''):'';
 
-  function startBgm() {
-    if (muted) return;
-    const m = ensureBgm();
-    if (m.paused) {
-      m.play().catch(() => {});
-    }
-  }
-
-  function unlock() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-    if (window.speechSynthesis) window.speechSynthesis.getVoices();
-    startBgm();
-  }
-
-  document.addEventListener('pointerdown', startBgm, { passive: true });
-  document.addEventListener('keydown', startBgm, { passive: true });
-
-  function toggle() {
-    muted = !muted;
-    if (bgm) bgm.muted = muted;
-    if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
-    if (!muted) startBgm();
+  const fallback=()=>{
+    if(!('speechSynthesis'in window))return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(hi||'');
+    u.lang='hi-IN';
+    u.onend=()=>{if(bgm&&!muted)bgm.volume=BASE_VOL;};
+    window.speechSynthesis.speak(u);
+  };
+  const clip=new Audio(`audio/${id}.mp3`);
+  clip.volume=0.9;
+  clip.onended=()=>{if(bgm&&!muted)bgm.volume=BASE_VOL;};
+  clip.play().catch(fallback);
+}
+window.Sound={
+  unlock(){
+    unlocked=true;
+    const m=ensureBgm();
+    m.volume=muted?0:BASE_VOL;
+    m.play().catch(()=>{});
+  },
+  toggle(){
+    muted=!muted;
+    const m=ensureBgm();
+    m.volume=muted?0:BASE_VOL;
+    if(!muted&&unlocked)m.play().catch(()=>{});
     return muted;
-  }
-
-  function play(type) {
-    if (muted) return;
-    unlock();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.connect(g);
-    g.connect(ctx.destination);
-    if (type === 'horn') {
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(420, now);
-      o.frequency.setValueAtTime(340, now + 0.14);
-      g.gain.setValueAtTime(0.11, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    } else if (type === 'crash') {
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(140, now);
-      o.frequency.exponentialRampToValueAtTime(38, now + 0.28);
-      g.gain.setValueAtTime(0.24, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-    } else if (type === 'siren') {
-      o.type = 'square';
-      o.frequency.setValueAtTime(660, now);
-      o.frequency.setValueAtTime(880, now + 0.22);
-      g.gain.setValueAtTime(0.07, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-    } else {
-      o.type = 'sine';
-      o.frequency.setValueAtTime(type === 'splash' ? 240 : 784, now);
-      g.gain.setValueAtTime(0.06, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    }
-    o.start(now);
-    o.stop(now + 0.66);
-  }
-
-  function say(id, pair) {
-    const hi = Array.isArray(pair) ? pair[0] : String(pair || '');
-    const en = Array.isArray(pair) ? pair[1] : '';
-    const cap = document.getElementById('caption');
-    if (cap) {
-      const b = cap.querySelector('b');
-      const s = cap.querySelector('span');
-      if (b) b.textContent = hi;
-      if (s) s.textContent = en;
-      cap.style.display = 'block';
-      cap.classList.add('on');
-      clearTimeout(capTimer);
-      capTimer = setTimeout(() => {
-        cap.classList.remove('on');
-        cap.style.display = 'none';
-      }, 4200);
-    }
-    if (muted || !hi) return;
-    if (bgm) bgm.volume = 0.1;
-    const restore = () => { if (bgm) bgm.volume = 0.25; };
-    const clip = new Audio('audio/' + id + '.mp3');
-    clip.onended = restore;
-    clip.play().catch(() => {
-      if (!window.speechSynthesis) return restore();
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(hi);
-      u.lang = 'hi-IN';
-      u.onend = restore;
-      u.onerror = restore;
-      const v = window.speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith('hi'));
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
-    });
-  }
-
-  return { unlock, toggle, play, say };
+  },
+  play,say
+};
 })();
