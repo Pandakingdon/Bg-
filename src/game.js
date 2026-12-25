@@ -29,9 +29,9 @@ for(const b of M.buildings){
   const d=b.door||[b.w>>1,b.h-1],s=b.solid||[0,Math.min(1,b.h-1),b.w,Math.max(1,b.h-1)];
   const x=b.x+s[0],y=b.y+s[1],w=s[2],h=s[3];
   if(['bench','shop'].includes(b.type)){add(x,y+.3,w,h-.3);continue;}
-  add(x,y,w,h-1);                                   // body
-  add(x,y+h-1,b.x+d[0]-x,1);                        // left of doorway
-  add(b.x+d[0]+1,y+h-1,x+w-(b.x+d[0]+1),1);         // right of doorway
+  add(x,y,w,h-1);
+  add(x,y+h-1,b.x+d[0]-x,1);
+  add(b.x+d[0]+1,y+h-1,x+w-(b.x+d[0]+1),1);
 }
 
 // ---- vegetation ----
@@ -63,8 +63,9 @@ Traffic.init({blocked,safe:(x,y)=>{let best={x:M.spawn.x+.5,y:M.spawn.y+.5},bd=1
 function update(dt){
   const v=Controls.vector();
   if(!v.x&&!v.y){me.t=0;return;}
-  const nx=me.x+v.x*M.speed*dt,ny=me.y+v.y*M.speed*dt;
-  if(!blocked(nx,me.y)&&!Traffic.blocks(nx,me.y,me))me.x=nx;           // separate axes = wall sliding
+  const spd=M.speed*(Traffic.speedMult?Traffic.speedMult():1);
+  const nx=me.x+v.x*spd*dt,ny=me.y+v.y*spd*dt;
+  if(!blocked(nx,me.y)&&!Traffic.blocks(nx,me.y,me))me.x=nx;
   if(!blocked(me.x,ny)&&!Traffic.blocks(me.x,ny,me))me.y=ny;
   me.dir=Math.abs(v.x)>Math.abs(v.y)?(v.x<0?'left':'right'):(v.y<0?'up':'down');
   me.t+=dt*8;
@@ -102,7 +103,7 @@ function draw(){
   const cx=Math.round(clamp(me.x*TS,W,M.cols*TS)+j()),cy=Math.round(clamp(me.y*TS,H,M.rows*TS)+j());
   ctx.fillStyle='#24401f';ctx.fillRect(0,0,W,H);
   ctx.drawImage(ground,-cx,-cy,M.cols*TS,M.rows*TS);
-  const hero=()=>{const img=S.player(me.dir,(me.t|0)%4),x=Math.round(me.x*TS-cx),y=Math.round(me.y*TS-cy);
+  const hero=()=>{if(Traffic.driving&&Traffic.driving())return;const img=S.player(me.dir,(me.t|0)%4),x=Math.round(me.x*TS-cx),y=Math.round(me.y*TS-cy);
     if(!Traffic.down())return ctx.drawImage(img,x-16,y-40,32,44);
     ctx.save();ctx.translate(x,y-8);ctx.rotate(-Math.PI/2);ctx.drawImage(img,-16,-22,32,44);ctx.restore();
     ctx.fillStyle='#ffe14d';for(let i=0;i<3;i++){const a=last/200+i*2.1;ctx.fillRect(x-18+Math.cos(a)*14,y-26+Math.sin(a)*6,5,5);}};
