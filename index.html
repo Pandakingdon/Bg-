@@ -8,8 +8,11 @@
 </head>
 <body>
 <script>
-window.onerror = (m, s, l) => document.body.insertAdjacentHTML('beforeend',
-  `<pre style="position:fixed;top:60px;left:8px;right:8px;z-index:99999;background:#000;color:#ffeb3b;padding:8px;font-size:12px;white-space:pre-wrap;">${m}\n${s}:${l}</pre>`);
+const showErr = (msg) => {
+  document.body.insertAdjacentHTML('beforeend',
+    `<pre style="position:fixed;top:60px;left:8px;right:8px;z-index:99999;background:#000;color:#ffeb3b;padding:8px;font-size:12px;white-space:pre-wrap;">${msg}</pre>`);
+};
+window.onerror = (m, s, l) => showErr(`${m}\n${s}:${l}`);
 </script>
 <canvas id="game"></canvas>
 <div id="caption"><b></b><span></span></div>
@@ -21,12 +24,12 @@ window.onerror = (m, s, l) => document.body.insertAdjacentHTML('beforeend',
 <button id="mapBtn">Map</button>
 <canvas id="minimap" width="120" height="90"></canvas>
 <div id="joy"><div id="knob"></div></div>
-<script src="data/mapData.js"></script>
-<script src="src/sprites.js"></script>
-<script src="src/controls.js"></script>
-<script src="src/audio.js"></script>
-<script src="src/systems.js"></script>
-<script src="src/traffic.js"></script>
-<script src="src/game.js"></script>
+<script src="data/mapData.js" onerror="showErr('Missing script: data/mapData.js')"></script>
+<script src="src/sprites.js" onerror="showErr('Missing script: src/sprites.js')"></script>
+<script src="src/controls.js" onerror="showErr('Missing script: src/controls.js')"></script>
+<script src="src/audio.js" onerror="showErr('Missing script: src/audio.js')"></script>
+<script src="src/systems.js" onerror="showErr('Missing script: src/systems.js')"></script>
+<script src="src/traffic.js" onerror="showErr('Missing script: src/traffic.js')"></script>
+<script src="src/game.js" onerror="showErr('Missing script: src/game.js')"></script>
 </body>
 </html>
