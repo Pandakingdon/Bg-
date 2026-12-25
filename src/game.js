@@ -49,6 +49,14 @@ const objects=[
 const me={x:M.spawn.x+.5,y:M.spawn.y+.5,dir:'right',t:0};
 const blocked=(x,y)=>x<.3||y<.5||x>M.cols-.3||y>M.rows-.1||
   solids.some(r=>x+.28>r.x&&x-.28<r.x+r.w&&y+.1>r.y&&y-.3<r.y+r.h);
+
+if(blocked(me.x,me.y)){
+  for(let r=1;r<=6&&blocked(me.x,me.y);r++){
+    const dirs=[[r,0],[-r,0],[0,r],[0,-r]];
+    for(const [dx,dy] of dirs){if(!blocked(me.x+dx,me.y+dy)){me.x+=dx;me.y+=dy;break;}}
+  }
+}
+
 Traffic.init({blocked,safe:(x,y)=>{let best={x:M.spawn.x+.5,y:M.spawn.y+.5},bd=1e9;
   grid.forEach((row,j)=>row.forEach((c,i)=>{const d=Math.hypot(i+.5-x,j+.6-y);if(c==='foot'&&d<bd&&!blocked(i+.5,j+.6)){bd=d;best={x:i+.5,y:j+.6};}}));return best;}});
 
@@ -58,33 +66,41 @@ const driveBtn=mkBtn('Drive car',168,()=>{Traffic.toggleDrive(me);syncDrive();})
 mkBtn('Horn',212,()=>Traffic.honk());
 mkBtn('Quests',256,()=>window.Systems&&Systems.openBook());
 mkBtn('Snap',300,()=>window.Systems&&Systems.snapshot(cv,shown));
-const syncDrive=()=>{driveBtn.textContent=Traffic.driving()?'Exit car':'Drive car';};
-
-addEventListener('keydown',e=>{
-  if(e.code==='KeyE'){Traffic.toggleDrive(me);syncDrive();}
-  if(e.code==='KeyH')Traffic.honk();
-});
-
-function update(dt){
-  if(Traffic.busy()||(window.Systems&&Systems.isOpen()))return;
-  const v=Controls.vector();
-  if(!v.x&&!v.y){me.t=0;return;}
-  if(Traffic.driving()){Traffic.moveDriving(me,v,M.speed,dt);me.t+=dt*4;return;}
-  const spd=M.speed;
-  const nx=me.x+v.x*spd*dt,ny=me.y+v.y*spd*dt;
-  if(!blocked(nx,me.y)&&!Traffic.blocks(nx,me.y,me))me.x=nx;
-  if(!blocked(me.x,ny)&&!Traffic.blocks(me.x,ny,me))me.y=ny;
-  me.dir=Math.abs(v.x)>Math.abs(v.y)?(v.x<0?'left':'right'):(v.y<0?'up':'down');
-  me.t+=dt*8;
-}
+let lastDriving=null;
+const syncDrive=()=>{
+  const d=!!(Traffic.driving&&Traffic.driving());
+  if(d!==lastDriving){lastDriving=d;driveBtn.textContent=d?'Exit car':'Drive car';}
+};
 
 const mini=$('minimap'),mg=mini.getContext('2d'),mbase=S.make(M.cols,M.rows),bg=mbase.getContext('2d');
 const mc={grass:'#4f8f38',crop:'#7fae35',main:'#333',sec:'#555',lane:'#b9744a',water:'#2f7fb8',ghat:'#ccc',court:'#d8c4a0',park:'#d9b978',foot:'#c9a58a',ground:'#c8a66a'};
 grid.forEach((row,y)=>row.forEach((t,x)=>{bg.fillStyle=mc[t]||'#4f8f38';bg.fillRect(x,y,1,1);}));
 M.buildings.forEach(b=>{bg.fillStyle=b.type==='house'?'#e8dcc0':'#ff4d3d';bg.fillRect(b.x,b.y,b.w,b.h);});
 const toggleMap=()=>mini.classList.toggle('hide');
-$('mapBtn').onclick=toggleMap;addEventListener('keydown',e=>{if(e.code==='KeyM')toggleMap();});
+$('mapBtn').onclick=toggleMap;
 if(innerWidth<500){mini.style.width='132px';mini.style.height='99px';}
+
+addEventListener('keydown',e=>{
+  if(e.code==='KeyE'){Traffic.toggleDrive(me);syncDrive();}
+  if(e.code==='KeyH')Traffic.honk();
+  if(e.code==='KeyM')toggleMap();
+});
+
+function update(dt){
+  if((Traffic.busy&&Traffic.busy())||(window.Systems&&Systems.isOpen()))return;
+  const v=Controls.vector();
+  if(!v.x&&!v.y){me.t=0;return;}
+  if(Traffic.driving&&Traffic.driving()){
+    if(Traffic.moveDriving)Traffic.moveDriving(me,v,M.speed,dt);
+    me.t+=dt*4;return;
+  }
+  const spd=M.speed;
+  const nx=me.x+v.x*spd*dt,ny=me.y+v.y*spd*dt;
+  if(!blocked(nx,me.y)&&!(Traffic.blocks&&Traffic.blocks(nx,me.y,me)))me.x=nx;
+  if(!blocked(me.x,ny)&&!(Traffic.blocks&&Traffic.blocks(me.x,ny,me)))me.y=ny;
+  me.dir=Math.abs(v.x)>Math.abs(v.y)?(v.x<0?'left':'right'):(v.y<0?'up':'down');
+  me.t+=dt*8;
+}
 
 let shown='';
 function landmark(){
@@ -95,7 +111,11 @@ function landmark(){
   if(!best&&inRect(me.x,me.y,p))best='Bangaon Thakurbari Park';
   if(!best&&M.ponds.some(r=>inRect(me.x,me.y,r,2)))best='Pokhar (village pond)';
   if((best||'')!==shown){shown=best||'';if(shown)$('popup').textContent=shown;
-    $('popup').classList.toggle('on',!!shown);$('badge').textContent=shown||'Bangaon';}
+    $('popup').classList.toggle('on',!!shown);}
+  const d=Controls.debug?Controls.debug():{jx:0,jy:0,eventsCount:0};
+  const busy=Traffic.busy&&Traffic.busy()?1:0;
+  const modal=window.Systems&&Systems.isOpen()?1:0;
+  $('badge').textContent=`${shown||'Bangaon'} | j:${d.jx},${d.jy} e:${d.eventsCount} b:${busy} m:${modal}`;
 }
 
 function resize(){cv.width=innerWidth;cv.height=innerHeight;ctx.imageSmoothingEnabled=false;}
@@ -105,21 +125,22 @@ let last=performance.now();
 function draw(now=performance.now()){
   const W=cv.width,H=cv.height,colsTS=M.cols*TS,rowsTS=M.rows*TS,meX=me.x*TS,meY=me.y*TS;
   const clamp=(v,view,world)=>world<view?(world-view)/2:Math.max(0,Math.min(world-view,v-view/2));
-  const k=Traffic.shake(),j=()=>(Math.random()-.5)*k;
+  const k=Traffic.shake?Traffic.shake():0;
+  const j=()=>(Math.random()-.5)*k;
   const cx=Math.round(clamp(meX,W,colsTS)+j()),cy=Math.round(clamp(meY,H,rowsTS)+j());
   ctx.fillStyle='#24401f';ctx.fillRect(0,0,W,H);ctx.drawImage(ground,-cx,-cy,colsTS,rowsTS);
 
   const hero=()=>{
-    if(Traffic.driving())return;
+    if(Traffic.driving&&Traffic.driving())return;
     const img=S.player(me.dir,(me.t|0)%4),x=Math.round(meX-cx),y=Math.round(meY-cy);
-    if(!Traffic.down())return ctx.drawImage(img,x-16,y-40,32,44);
+    if(!Traffic.down||!Traffic.down())return ctx.drawImage(img,x-16,y-40,32,44);
     ctx.save();ctx.translate(x,y-8);ctx.rotate(-Math.PI/2);ctx.drawImage(img,-16,-22,32,44);ctx.restore();
     ctx.fillStyle='#ffe14d';
     for(let i=0;i<3;i++){const a=last/200+i*2.1;ctx.fillRect(x-18+Math.cos(a)*14,y-26+Math.sin(a)*6,5,5);}
   };
 
   let drawn=false;
-  for(const o of [...objects,...Traffic.drawables()].sort((a,b)=>a.base-b.base)){
+  for(const o of [...objects,...(Traffic.drawables?Traffic.drawables():[])].sort((a,b)=>a.base-b.base)){
     if(!drawn&&o.base>meY){hero();drawn=true;}
     const x=o.x-cx,y=o.y-cy,w=o.img.width*2,h=o.img.height*2;
     if(x<W&&y<H&&x+w>0&&y+h>0){
@@ -135,21 +156,23 @@ function draw(now=performance.now()){
 
 const cool={};
 function calls(now){
-  if(Traffic.busy()||!started)return;
+  if((Traffic.busy&&Traffic.busy())||!started)return;
   if(now>(cool.bell||0)&&M.buildings.some(b=>['bhagwati','shiva','thakurji','laxminath','thakurbari'].includes(b.type)&&Math.hypot(me.x-b.x-b.w/2,me.y-b.y-b.h)<4)){
     cool.bell=now+15000;Sound.play('bell');
   }
 }
 
-let started=false;
-$('start').onclick=()=>{started=true;Sound.unlock();$('start').remove();};
+let started=false,startedAt=0;
+$('start').onclick=()=>{started=true;startedAt=performance.now();Sound.unlock();$('start').remove();};
 $('mute').onclick=()=>{$('mute').textContent=Sound.toggle()?'Sound off':'Sound on';};
 
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!started){draw(now);requestAnimationFrame(loop);return;}
-  update(dt);Traffic.update(dt,me);syncDrive();calls(now);landmark();
-  if(window.Systems)Systems.update(dt,me,M.shops,shown);
+  update(dt);
+  if(Traffic.update)Traffic.update(dt,me);
+  syncDrive();calls(now);landmark();
+  if(window.Systems&&now-startedAt>1500)Systems.update(dt,me,M.shops,shown);
   draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
