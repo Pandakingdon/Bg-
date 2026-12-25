@@ -2,41 +2,57 @@
 const joy=document.getElementById('joy');
 const knob=document.getElementById('knob');
 const keys={};
-let jx=0,jy=0,activeId=null;
+let jx=0,jy=0,activeId=null,pointerId=null,eventsCount=0;
 
 const setKnob=(dx,dy)=>{
   if(knob)knob.style.transform=`translate(${dx}px,${dy}px)`;
 };
 const resetJoy=()=>{
-  activeId=null;jx=0;jy=0;setKnob(0,0);
+  activeId=null;pointerId=null;jx=0;jy=0;setKnob(0,0);
 };
-const updateJoy=(clientX,clientY)=>{
+const applyPos=(clientX,clientY)=>{
   if(!joy)return;
   const r=joy.getBoundingClientRect();
   const cx=r.left+r.width/2,cy=r.top+r.height/2;
-  const max=r.width*0.35;
+  const max=Math.max(18,r.width*0.35);
   let dx=clientX-cx,dy=clientY-cy;
   const d=Math.hypot(dx,dy);
   if(d>max){dx=dx/d*max;dy=dy/d*max;}
   jx=dx/max;jy=dy/max;
   setKnob(dx,dy);
+  eventsCount++;
 };
 
 if(joy){
+  joy.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    pointerId=e.pointerId;
+    try{joy.setPointerCapture(e.pointerId);}catch(_){}
+    applyPos(e.clientX,e.clientY);
+  });
+  joy.addEventListener('pointermove',e=>{
+    if(e.pointerId!==pointerId)return;
+    e.preventDefault();
+    applyPos(e.clientX,e.clientY);
+  });
+  const endPtr=e=>{if(e.pointerId===pointerId)resetJoy();};
+  joy.addEventListener('pointerup',endPtr);
+  joy.addEventListener('pointercancel',endPtr);
+
   joy.addEventListener('touchstart',e=>{
+    if(pointerId!==null)return;
     e.preventDefault();
     const t=e.changedTouches[0];
     activeId=t.identifier;
-    updateJoy(t.clientX,t.clientY);
+    applyPos(t.clientX,t.clientY);
   },{passive:false});
-
   joy.addEventListener('touchmove',e=>{
+    if(pointerId!==null)return;
     e.preventDefault();
     for(const t of e.changedTouches){
-      if(t.identifier===activeId)updateJoy(t.clientX,t.clientY);
+      if(t.identifier===activeId)applyPos(t.clientX,t.clientY);
     }
   },{passive:false});
-
   const endTouch=e=>{
     for(const t of e.changedTouches){
       if(t.identifier===activeId)resetJoy();
@@ -44,11 +60,6 @@ if(joy){
   };
   joy.addEventListener('touchend',endTouch);
   joy.addEventListener('touchcancel',endTouch);
-
-  let mouseDown=false;
-  joy.addEventListener('mousedown',e=>{mouseDown=true;updateJoy(e.clientX,e.clientY);});
-  addEventListener('mousemove',e=>{if(mouseDown)updateJoy(e.clientX,e.clientY);});
-  addEventListener('mouseup',()=>{if(mouseDown){mouseDown=false;resetJoy();}});
 }
 
 addEventListener('keydown',e=>{keys[e.code]=true;});
@@ -63,6 +74,7 @@ window.Controls={
     if(keys.ArrowDown||keys.KeyS)y+=1;
     const m=Math.hypot(x,y);
     return m>1?{x:x/m,y:y/m}:{x,y};
-  }
+  },
+  debug:()=>({jx:+jx.toFixed(2),jy:+jy.toFixed(2),eventsCount,pointerId,activeId})
 };
 })();
