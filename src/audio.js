@@ -7,11 +7,22 @@ window.Sound = (() => {
 
   function ensureBgm() {
     if (bgm) return bgm;
-    bgm = new Audio(BGM_URL);
+    bgm = document.createElement('audio');
+    bgm.src = BGM_URL;
     bgm.loop = true;
     bgm.preload = 'auto';
-    bgm.volume = 0.22;
+    bgm.volume = 0.25;
+    bgm.setAttribute('playsinline', '');
+    document.body.appendChild(bgm);
     return bgm;
+  }
+
+  function startBgm() {
+    if (muted) return;
+    const m = ensureBgm();
+    if (m.paused) {
+      m.play().catch(() => {});
+    }
   }
 
   function unlock() {
@@ -21,15 +32,17 @@ window.Sound = (() => {
     }
     if (ctx && ctx.state === 'suspended') ctx.resume();
     if (window.speechSynthesis) window.speechSynthesis.getVoices();
-    const m = ensureBgm();
-    if (!muted && m.paused) m.play().catch(() => {});
+    startBgm();
   }
+
+  document.addEventListener('pointerdown', startBgm, { passive: true });
+  document.addEventListener('keydown', startBgm, { passive: true });
 
   function toggle() {
     muted = !muted;
     if (bgm) bgm.muted = muted;
     if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
-    if (!muted && bgm && bgm.paused) bgm.play().catch(() => {});
+    if (!muted) startBgm();
     return muted;
   }
 
@@ -89,7 +102,7 @@ window.Sound = (() => {
     }
     if (muted || !hi) return;
     if (bgm) bgm.volume = 0.1;
-    const restore = () => { if (bgm) bgm.volume = 0.22; };
+    const restore = () => { if (bgm) bgm.volume = 0.25; };
     const clip = new Audio('audio/' + id + '.mp3');
     clip.onended = restore;
     clip.play().catch(() => {
